@@ -1,13 +1,16 @@
 "use client";
 
+import { useMutation } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import type React from "react";
 import { useState } from "react";
 import { twMerge } from "tailwind-merge";
 import { CodeEditor } from "@/components/code-editor";
 import { Button } from "@/components/ui/button";
 import { Toggle } from "@/components/ui/toggle";
+import { useTRPC } from "@/trpc/client";
 
-const MAX_CHARS = 2000;
+const MAX_CHARS = 10000;
 
 type RoastFormProps = {
 	statsSlot: React.ReactNode;
@@ -18,9 +21,25 @@ export function RoastForm({ statsSlot, leaderboardSlot }: RoastFormProps) {
 	const [code, setCode] = useState("");
 	const [roastMode, setRoastMode] = useState(true);
 
+	const router = useRouter();
+	const trpc = useTRPC();
+
+	const { mutate, isPending, error } = useMutation(
+		trpc.submissions.roast.mutationOptions({
+			onSuccess: ({ id }) => {
+				router.push(`/roast/${id}`);
+			},
+		})
+	);
+
 	const charCount = code.length;
 	const isOverLimit = charCount > MAX_CHARS;
-	const canSubmit = charCount > 0 && !isOverLimit;
+	const canSubmit = charCount >= 10 && !isOverLimit && !isPending;
+
+	function handleSubmit() {
+		if (!canSubmit) return;
+		mutate({ code, roastMode });
+	}
 
 	return (
 		<>
@@ -45,19 +64,30 @@ export function RoastForm({ statsSlot, leaderboardSlot }: RoastFormProps) {
 			</div>
 
 			{/* Actions bar */}
-			<div className="flex w-full items-center justify-between">
-				<div className="flex items-center gap-4">
-					<Toggle
-						id="roast-mode"
-						label="roast mode"
-						checked={roastMode}
-						onCheckedChange={setRoastMode}
-					/>
-					<span className="font-mono text-xs text-gray-600">{"// maximum sarcasm enabled"}</span>
+			<div className="flex w-full flex-col gap-3">
+				<div className="flex w-full items-center justify-between">
+					<div className="flex items-center gap-4">
+						<Toggle
+							id="roast-mode"
+							label="roast mode"
+							checked={roastMode}
+							onCheckedChange={setRoastMode}
+							disabled={isPending}
+						/>
+						<span className="font-mono text-xs text-gray-600">{"// maximum sarcasm enabled"}</span>
+					</div>
+					<Button variant="primary" disabled={!canSubmit} onClick={handleSubmit}>
+						{isPending ? "$ roasting..." : "$ roast_my_code"}
+					</Button>
 				</div>
-				<Button variant="primary" disabled={!canSubmit}>
-					$ roast_my_code
-				</Button>
+
+				{/* Error state */}
+				{error && (
+					<p className="text-right font-mono text-xs text-red-500">
+						{"// "}
+						{error.message ?? "something went wrong. try again."}
+					</p>
+				)}
 			</div>
 
 			{/* Stats — injetado pelo Server Component pai */}
