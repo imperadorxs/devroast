@@ -2,13 +2,10 @@ import Link from "next/link";
 import { twMerge } from "tailwind-merge";
 import { CodeBlock } from "@/components/code-block";
 import { LeaderboardRowExpander } from "@/components/leaderboard-row-expander";
-import { caller } from "@/trpc/server";
+import { getLeaderboard, getStats } from "@/db/queries";
 
 export async function LeaderboardPreview() {
-	const [entries, stats] = await Promise.all([
-		caller.submissions.leaderboard({ limit: 3 }),
-		caller.submissions.stats(),
-	]);
+	const [entries, stats] = await Promise.all([getLeaderboard(3), getStats()]);
 
 	return (
 		<div className="flex flex-col gap-6">

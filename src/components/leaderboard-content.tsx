@@ -1,7 +1,7 @@
 import { twMerge } from "tailwind-merge";
 import { CodeBlock } from "@/components/code-block";
 import { LeaderboardRowExpander } from "@/components/leaderboard-row-expander";
-import { caller } from "@/trpc/server";
+import { getLeaderboard, getStats } from "@/db/queries";
 
 function scoreColor(score: number): string {
 	if (score <= 2.0) return "text-red-500";
@@ -66,10 +66,7 @@ async function LeaderboardEntry({ entry, rank }: { entry: Entry; rank: number })
 }
 
 export async function LeaderboardContent() {
-	const [entries, stats] = await Promise.all([
-		caller.submissions.leaderboard({ limit: 20 }),
-		caller.submissions.stats(),
-	]);
+	const [entries, stats] = await Promise.all([getLeaderboard(20), getStats()]);
 
 	return (
 		<div className="flex flex-col gap-10">
