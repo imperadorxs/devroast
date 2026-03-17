@@ -43,14 +43,17 @@ const responseSchema: ObjectSchema = {
 	required: ["score", "verdict", "roastQuote", "suggestedFix", "issues"],
 };
 
-const generationConfig: GenerationConfig = {
+const generationConfig = {
 	temperature: 1,
 	topP: 0.95,
 	topK: 40,
 	maxOutputTokens: 2048,
 	responseMimeType: "application/json",
 	responseSchema,
-};
+	// Disable thinking mode — gemini-2.5-flash adds thought parts by default
+	// which break JSON parsing when concatenated via response.text()
+	thinkingConfig: { thinkingBudget: 0 },
+} satisfies GenerationConfig & { thinkingConfig?: { thinkingBudget: number } };
 
 // ---------------------------------------------------------------------------
 // Prompts
@@ -134,7 +137,11 @@ export async function analyzeCode(
 
 	try {
 		const result = await model.generateContent(buildUserPrompt(code, lang));
-		raw = result.response.text();
+		// Collect only non-thought text parts to avoid thinking tokens
+		// breaking JSON.parse (gemini-2.5-flash thinking mode)
+		const parts = result.response.candidates?.[0]?.content?.parts ?? [];
+		const textParts = parts.filter((p) => !("thought" in p) && typeof p.text === "string");
+		raw = textParts.length > 0 ? textParts.map((p) => p.text).join("") : result.response.text();
 	} catch (err) {
 		throw new TRPCError({
 			code: "INTERNAL_SERVER_ERROR",
@@ -146,8 +153,11 @@ export async function analyzeCode(
 	let parsed: AnalysisResult;
 
 	try {
-		parsed = JSON.parse(raw) as AnalysisResult;
+		// Extract JSON substring in case there's any surrounding text
+		const jsonMatch = raw.match(/\{[\s\S]*\}/);
+		parsed = JSON.parse(jsonMatch ? jsonMatch[0] : raw) as AnalysisResult;
 	} catch {
+		console.error("[gemini] Failed to parse response. Raw:", raw);
 		throw new TRPCError({
 			code: "INTERNAL_SERVER_ERROR",
 			message: "Failed to parse AI response",
