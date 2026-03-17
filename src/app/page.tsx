@@ -45,9 +45,15 @@ function isComment(line: string) {
 	return line.startsWith("//") || line.startsWith("--");
 }
 
+const MAX_CHARS = 2000;
+
 export default function HomePage() {
 	const [code, setCode] = useState("");
 	const [roastMode, setRoastMode] = useState(true);
+
+	const charCount = code.length;
+	const isOverLimit = charCount > MAX_CHARS;
+	const canSubmit = charCount > 0 && !isOverLimit;
 
 	return (
 		<main className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-10 pb-16 pt-20">
@@ -62,13 +68,25 @@ export default function HomePage() {
 				</p>
 			</div>
 
-			{/* Code editor */}
-			<CodeEditor
-				value={code}
-				onChange={setCode}
-				placeholder={"// paste your code here...\nfunction example() {\n  // ...\n}"}
-				className="h-[360px] w-full"
-			/>
+			{/* Code editor + char counter */}
+			<div className="flex flex-col gap-1.5">
+				<CodeEditor
+					value={code}
+					onChange={setCode}
+					placeholder={"// paste your code here...\nfunction example() {\n  // ...\n}"}
+					className="h-[360px] w-full"
+				/>
+				<div className="flex justify-end">
+					<span
+						className={twMerge(
+							"font-mono text-xs tabular-nums transition-colors",
+							isOverLimit ? "text-red-500" : "text-gray-600"
+						)}
+					>
+						{charCount.toLocaleString()} / {MAX_CHARS.toLocaleString()}
+					</span>
+				</div>
+			</div>
 
 			{/* Actions bar */}
 			<div className="flex w-full items-center justify-between">
@@ -81,7 +99,9 @@ export default function HomePage() {
 					/>
 					<span className="font-mono text-xs text-gray-600">{"// maximum sarcasm enabled"}</span>
 				</div>
-				<Button variant="primary">$ roast_my_code</Button>
+				<Button variant="primary" disabled={!canSubmit}>
+					$ roast_my_code
+				</Button>
 			</div>
 
 			{/* Footer hint */}
