@@ -1,0 +1,104 @@
+import { twMerge } from "tailwind-merge";
+import { CodeBlock } from "@/components/code-block";
+import { LeaderboardRowExpander } from "@/components/leaderboard-row-expander";
+import { caller } from "@/trpc/server";
+
+function scoreColor(score: number): string {
+	if (score <= 2.0) return "text-red-500";
+	if (score <= 4.0) return "text-orange-500";
+	if (score <= 6.0) return "text-amber-500";
+	return "text-emerald-500";
+}
+
+function rankColor(rank: number): string {
+	if (rank === 1) return "text-amber-500";
+	if (rank === 2) return "text-zinc-300";
+	if (rank === 3) return "text-amber-700";
+	return "text-gray-500";
+}
+
+type Entry = {
+	id: string;
+	code: string;
+	lang: string;
+	score: number;
+	lineCount: number;
+};
+
+async function LeaderboardEntry({ entry, rank }: { entry: Entry; rank: number }) {
+	const lineCount = entry.code.split("\n").filter((l) => l.trim().length > 0).length;
+
+	return (
+		<div className="overflow-hidden rounded border border-border">
+			{/* Meta row */}
+			<div className="flex h-12 items-center justify-between border-b border-border px-5">
+				<div className="flex items-center gap-4">
+					{/* Rank */}
+					<div className="flex items-center gap-1.5">
+						<span className="font-mono text-xs text-gray-600">#</span>
+						<span className={twMerge("font-mono text-sm font-bold", rankColor(rank))}>{rank}</span>
+					</div>
+
+					{/* Score */}
+					<div className="flex items-center gap-1.5">
+						<span className="font-mono text-xs text-gray-600">score:</span>
+						<span className={twMerge("font-mono text-sm font-bold", scoreColor(entry.score))}>
+							{entry.score.toFixed(1)}
+						</span>
+					</div>
+				</div>
+
+				<div className="flex items-center gap-3">
+					<span className="font-mono text-xs text-gray-500">{entry.lang}</span>
+					<span className="font-mono text-xs text-gray-600">{entry.lineCount} lines</span>
+				</div>
+			</div>
+
+			{/* Code block — collapsible */}
+			<CodeBlock.Root className="rounded-none border-0">
+				<LeaderboardRowExpander
+					lineCount={lineCount}
+					codeSlot={<CodeBlock.Content code={entry.code} lang={entry.lang} />}
+				/>
+			</CodeBlock.Root>
+		</div>
+	);
+}
+
+export async function LeaderboardContent() {
+	const [entries, stats] = await Promise.all([
+		caller.submissions.leaderboard({ limit: 20 }),
+		caller.submissions.stats(),
+	]);
+
+	return (
+		<div className="flex flex-col gap-10">
+			{/* Hero */}
+			<div className="flex flex-col gap-4">
+				<h1 className="font-mono text-3xl font-bold">
+					<span className="text-emerald-500">&gt; </span>
+					<span className="text-zinc-50">shame_leaderboard</span>
+				</h1>
+				<p className="font-mono text-sm text-gray-500">
+					{"// the most roasted code on the internet"}
+				</p>
+				<div className="flex items-center gap-2 font-mono text-xs text-gray-600">
+					<span>{stats.total.toLocaleString()} submissions</span>
+					<span>·</span>
+					<span>avg score: {stats.avgScore.toFixed(1)}/10</span>
+				</div>
+			</div>
+
+			{/* Entries */}
+			<div className="flex flex-col gap-5">
+				{
+					await Promise.all(
+						entries.map((entry, i) => (
+							<LeaderboardEntry key={entry.id} entry={entry} rank={i + 1} />
+						))
+					)
+				}
+			</div>
+		</div>
+	);
+}
