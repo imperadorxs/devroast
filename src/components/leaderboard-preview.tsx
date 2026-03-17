@@ -70,6 +70,7 @@ export async function LeaderboardPreview() {
 								{/* Code — collapsible com syntax highlight */}
 								<div className="min-w-0 flex-1">
 									<LeaderboardRowExpander
+										lineCount={entry.code.split("\n").filter((l) => l.trim().length > 0).length}
 										codeSlot={
 											<CodeBlock.Content
 												code={entry.code}
