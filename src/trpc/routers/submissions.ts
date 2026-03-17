@@ -1,4 +1,5 @@
-import { avg, count, eq } from "drizzle-orm";
+import { asc, avg, count, eq } from "drizzle-orm";
+import { z } from "zod";
 import { submissions } from "@/db/schema";
 import { baseProcedure, createTRPCRouter } from "../init";
 
@@ -14,4 +15,27 @@ export const submissionsRouter = createTRPCRouter({
 			avgScore: Number(result.avgScore ?? 0),
 		};
 	}),
+
+	leaderboard: baseProcedure
+		.input(z.object({ limit: z.number().int().min(1).max(100).default(50) }))
+		.query(async ({ ctx, input }) => {
+			const rows = await ctx.db
+				.select({
+					id: submissions.id,
+					code: submissions.code,
+					lang: submissions.lang,
+					score: submissions.score,
+					verdict: submissions.verdict,
+					lineCount: submissions.lineCount,
+				})
+				.from(submissions)
+				.where(eq(submissions.isPublic, true))
+				.orderBy(asc(submissions.score))
+				.limit(input.limit);
+
+			return rows.map((row) => ({
+				...row,
+				score: Number(row.score),
+			}));
+		}),
 });

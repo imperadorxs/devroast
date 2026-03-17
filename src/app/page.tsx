@@ -3,6 +3,8 @@ import { Suspense } from "react";
 export const dynamic = "force-dynamic";
 
 import { HomepageStats } from "@/components/homepage-stats";
+import { LeaderboardPreview } from "@/components/leaderboard-preview";
+import { LeaderboardPreviewSkeleton } from "@/components/leaderboard-preview-skeleton";
 import { RoastForm } from "@/components/roast-form";
 import { StatsSkeleton } from "@/components/stats-skeleton";
 
@@ -24,6 +26,11 @@ export default function HomePage() {
 				statsSlot={
 					<Suspense fallback={<StatsSkeleton />}>
 						<HomepageStats />
+					</Suspense>
+				}
+				leaderboardSlot={
+					<Suspense fallback={<LeaderboardPreviewSkeleton />}>
+						<LeaderboardPreview />
 					</Suspense>
 				}
 			/>
