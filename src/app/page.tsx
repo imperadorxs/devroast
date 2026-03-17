@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { twMerge } from "tailwind-merge";
-import { CodeInput } from "@/components/code-input";
+import { CodeEditor } from "@/components/code-editor";
 import { Button } from "@/components/ui/button";
 import { Toggle } from "@/components/ui/toggle";
 
@@ -62,8 +62,8 @@ export default function HomePage() {
 				</p>
 			</div>
 
-			{/* Code input */}
-			<CodeInput
+			{/* Code editor */}
+			<CodeEditor
 				value={code}
 				onChange={setCode}
 				placeholder={"// paste your code here...\nfunction example() {\n  // ...\n}"}
