@@ -1,32 +1,32 @@
-# src/components — Padrões de componentes
+# src/components — Component patterns
 
-Componentes genéricos reutilizáveis ficam em `ui/` (ver `ui/AGENTS.md`). Este arquivo cobre os componentes específicos do app em `src/components/*.tsx`.
+Generic reusable components live in `ui/` (see `ui/AGENTS.md`). This file covers app-specific components in `src/components/*.tsx`.
 
 ---
 
 ## Server vs Client
 
-**Padrão é Server Component.** Adicionar `"use client"` apenas quando o componente precisa de estado, efeitos, eventos ou bibliotecas client-only.
+**Default is Server Component.** Add `"use client"` only when the component needs state, effects, events, or client-only libraries.
 
-Quando uma página ou componente pai é Server Component mas parte da UI precisa de interatividade, extrair **apenas** a parte interativa para um Client Component filho:
+When a page or parent component is a Server Component but part of the UI needs interactivity, extract **only** the interactive part into a child Client Component:
 
 ```
 page.tsx (Server)
-  ├─ <StaticHeader />        ← Server, sem necessidade de client
-  ├─ <InteractiveForm />     ← "use client", extrai só a interatividade
+  ├─ <StaticHeader />        ← Server, no need for client
+  ├─ <InteractiveForm />     ← "use client", extracts only the interactivity
   └─ <Suspense>
-       └─ <AsyncData />      ← Server async, await direto
-            └─ <Display />   ← "use client", só para animação/UI
+       └─ <AsyncData />      ← Server async, direct await
+            └─ <Display />   ← "use client", only for animation/UI
 ```
 
 ---
 
-## Slots — Server dentro de Client
+## Slots — Server inside Client
 
-Nunca importar Server Components dentro de Client Components. Quando um Client Component precisa renderizar conteúdo que vem do servidor, receber via prop (`slot`):
+Never import Server Components inside Client Components. When a Client Component needs to render content that comes from the server, receive it via prop (`slot`):
 
 ```tsx
-// page.tsx (Server) — passa o server content como prop
+// page.tsx (Server) — passes server content as prop
 <RoastForm
   statsSlot={
     <Suspense fallback={<StatsSkeleton />}>
@@ -35,7 +35,7 @@ Nunca importar Server Components dentro de Client Components. Quando um Client C
   }
 />
 
-// roast-form.tsx ("use client") — renderiza o slot sem conhecer sua origem
+// roast-form.tsx ("use client") — renders the slot without knowing its origin
 type RoastFormProps = { statsSlot: React.ReactNode };
 export function RoastForm({ statsSlot }: RoastFormProps) {
   return <>{statsSlot}</>;
@@ -46,24 +46,24 @@ export function RoastForm({ statsSlot }: RoastFormProps) {
 
 ## Suspense + Skeleton
 
-Todo Server Component async que faz I/O (banco, API) deve ser envolto em `<Suspense>` pelo componente pai, com um skeleton de fallback:
+Every async Server Component that does I/O (database, API) must be wrapped in `<Suspense>` by its parent, with a skeleton fallback:
 
 ```tsx
-// pai (Server ou Client)
+// parent (Server or Client)
 <Suspense fallback={<StatsSkeleton />}>
   <HomepageStats />
 </Suspense>
 ```
 
-Skeletons ficam em arquivos `*-skeleton.tsx` ao lado do componente que substituem. Devem usar `animate-pulse` do Tailwind e replicar grosseiramente o layout real.
+Skeletons live in `*-skeleton.tsx` files next to the component they replace. They should use Tailwind's `animate-pulse` and roughly replicate the real layout.
 
 ---
 
-## Animações de números com NumberFlow
+## Number animations with NumberFlow
 
-Usar `@number-flow/react` (`<NumberFlow>`) para animar transições numéricas.
+Use `@number-flow/react` (`<NumberFlow>`) to animate numeric transitions.
 
-**Para animar de 0→N no mount** (ex: dados carregados do servidor), o componente precisa ser `"use client"` e usar o padrão de state + `useEffect`:
+**To animate from 0→N on mount** (e.g. data loaded from the server), the component must be `"use client"` and use the state + `useEffect` pattern:
 
 ```tsx
 "use client";
@@ -81,15 +81,15 @@ export function StatsDisplay({ total }: { total: number }) {
 }
 ```
 
-> **Por quê `useEffect`?** `NumberFlow` anima quando o prop `value` *muda*. Se o componente montar diretamente com `value=94`, não há mudança e não há animação. Iniciar em `0` e setar o real no efeito garante a transição.
+> **Why `useEffect`?** `NumberFlow` animates when the `value` prop *changes*. If the component mounts directly with `value=94`, there's no change and no animation. Starting at `0` and setting the real value in the effect guarantees the transition.
 
 ---
 
-## Nomenclatura de arquivos
+## File naming
 
-| Tipo | Convenção |
+| Type | Convention |
 |---|---|
-| Componente de app | `kebab-case.tsx` (ex: `roast-form.tsx`) |
-| Skeleton | `nome-skeleton.tsx` (ex: `stats-skeleton.tsx`) |
-| Display client de dado server | `nome-display.tsx` (ex: `stats-display.tsx`) |
-| Server Component de fetch | `nome-stats.tsx`, `nome-list.tsx` etc. |
+| App component | `kebab-case.tsx` (e.g. `roast-form.tsx`) |
+| Skeleton | `name-skeleton.tsx` (e.g. `stats-skeleton.tsx`) |
+| Client display of server data | `name-display.tsx` (e.g. `stats-display.tsx`) |
+| Server fetch component | `name-stats.tsx`, `name-list.tsx` etc. |

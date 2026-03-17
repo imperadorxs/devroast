@@ -1,126 +1,126 @@
-# Spec — Code Editor com Syntax Highlight
+# Spec — Code Editor with Syntax Highlighting
 
-## Contexto
+## Context
 
-O input de código da homepage precisa sair de um `<textarea>` simples para um editor com syntax highlight em tempo real, semelhante ao [ray.so](https://ray.so). O usuário cola ou digita código e vê as cores imediatamente, sem precisar submeter.
-
----
-
-## Pesquisa de abordagens
-
-### Como o ray.so faz
-
-O ray.so usa a técnica clássica de **textarea transparente sobreposta a HTML destacado**:
-
-1. Um `<textarea>` invisível (ou com texto transparente) recebe o input do usuário
-2. Um `<div>` atrás renderiza o mesmo texto com syntax highlight via **Shiki**
-3. O Shiki é inicializado no cliente via `createHighlighter()` (singleton async), com lazy loading por linguagem
-4. A detecção automática de linguagem **não é feita pelo Shiki** — o ray.so usa um seletor manual
-
-**Stack do ray.so:** Shiki + `createHighlighter` (client-side) + Jotai (state) + seletor manual de linguagem
-
-### Opção A — Abordagem do ray.so (Shiki client-side)
-
-**Como funciona:** `<textarea>` transparente + `<div>` com HTML do Shiki embaixo, alinhados pixel a pixel via CSS.
-
-**Prós:**
-- Já usamos Shiki no projeto (server-side para o `CodeBlock`)
-- Tema `vesper` já configurado — consistência visual total
-- 332 linguagens disponíveis com lazy loading por demanda
-- Output HTML perfeito, idêntico ao `CodeBlock` estático
-
-**Contras:**
-- Shiki foi projetado para server-side; no cliente requer `createHighlighter()` async (singleton)
-- Alinhamento `<textarea>` + `<div>` exige CSS muito preciso (font, line-height, padding idênticos)
-- Sem autodetect nativo — precisa de biblioteca externa
-
-**Bundle impact:** Shiki core (~300kb) + linguagens on-demand (lazy)
+The homepage code input needs to move from a plain `<textarea>` to an editor with real-time syntax highlighting, similar to [ray.so](https://ray.so). The user pastes or types code and sees colors immediately, without submitting.
 
 ---
 
-### Opção B — CodeMirror 6
+## Approach research
 
-**Como funciona:** Editor completo com DOM próprio. Não usa `<textarea>`.
+### How ray.so does it
 
-**Prós:**
+ray.so uses the classic **transparent textarea overlaid on highlighted HTML** technique:
+
+1. An invisible `<textarea>` (or with transparent text) receives user input
+2. A `<div>` behind it renders the same text with syntax highlighting via **Shiki**
+3. Shiki is initialized on the client via `createHighlighter()` (async singleton), with lazy loading per language
+4. Automatic language detection **is not done by Shiki** — ray.so uses a manual selector
+
+**ray.so stack:** Shiki + `createHighlighter` (client-side) + Jotai (state) + manual language selector
+
+### Option A — ray.so approach (Shiki client-side)
+
+**How it works:** transparent `<textarea>` + `<div>` with Shiki HTML underneath, aligned pixel-perfectly via CSS.
+
+**Pros:**
+- We already use Shiki in the project (server-side for `CodeBlock`)
+- `vesper` theme already configured — total visual consistency
+- 332 languages available with lazy loading on demand
+- Perfect HTML output, identical to the static `CodeBlock`
+
+**Cons:**
+- Shiki was designed for server-side; on the client it requires async `createHighlighter()` (singleton)
+- `<textarea>` + `<div>` alignment requires very precise CSS (identical font, line-height, padding)
+- No native autodetect — requires an external library
+
+**Bundle impact:** Shiki core (~300kb) + languages on-demand (lazy)
+
+---
+
+### Option B — CodeMirror 6
+
+**How it works:** Full editor with its own DOM. Does not use `<textarea>`.
+
+**Pros:**
 - Autodetect via `@codemirror/language-data`
-- Edição avançada: bracket matching, auto-indent, undo/redo nativo
-- Altamente customizável via extensões
-- Acessível por padrão
+- Advanced editing: bracket matching, auto-indent, native undo/redo
+- Highly customizable via extensions
+- Accessible by default
 
-**Contras:**
-- Bundle pesado (~500kb+ com extensões)
-- Tema customizado requer trabalho extra para bater com o `vesper` do Shiki
-- Inconsistência visual entre o editor (CodeMirror) e o resultado (Shiki)
-- API complexa orientada a extensões
-
----
-
-### Opção C — highlight.js com autodetect
-
-**Como funciona:** Mesmo padrão de overlay, mas usando `highlight.js` para highlight e `highlightAuto()` para detecção.
-
-**Prós:**
-- `highlightAuto()` nativo, sem biblioteca extra
-- Bundle menor que CodeMirror
-
-**Contras:**
-- Qualidade de highlight inferior ao Shiki (especialmente para TypeScript/JSX/TSX)
-- Inconsistência com o `CodeBlock` já implementado (que usa Shiki/vesper)
-- Dois sistemas de highlight no projeto
+**Cons:**
+- Heavy bundle (~500kb+ with extensions)
+- Custom theme requires extra work to match Shiki's `vesper`
+- Visual inconsistency between the editor (CodeMirror) and the result (Shiki)
+- Complex extension-oriented API
 
 ---
 
-## Autodetect de linguagem
+### Option C — highlight.js with autodetect
 
-O Shiki **não possui autodetect**. As opções para detectar automaticamente a linguagem são:
+**How it works:** Same overlay pattern, but using `highlight.js` for highlighting and `highlightAuto()` for detection.
+
+**Pros:**
+- Native `highlightAuto()`, no extra library
+- Smaller bundle than CodeMirror
+
+**Cons:**
+- Inferior highlight quality compared to Shiki (especially for TypeScript/JSX/TSX)
+- Inconsistency with the already-implemented `CodeBlock` (which uses Shiki/vesper)
+- Two highlighting systems in the project
+
+---
+
+## Language autodetection
+
+Shiki **does not have autodetect**. Options to detect language automatically:
 
 ### `highlight.js` — `highlightAuto()`
-- Executa heurísticas em ~30 linguagens comuns
-- Rápido, funciona bem para JS/TS/Python/SQL/Bash
-- Já amplamente usado em produção
-- Pode ser importado **apenas para detecção** (`highlight.js/lib/core`) sem o CSS
+- Runs heuristics on ~30 common languages
+- Fast, works well for JS/TS/Python/SQL/Bash
+- Already widely used in production
+- Can be imported **only for detection** (`highlight.js/lib/core`) without the CSS
 
 ### `@vscode/vscode-languagedetection`
-- Modelo de ML treinado nos dados do VS Code
-- Alta precisão (~99.9% para 90 linguagens)
-- Baseado em WASM (~4mb) — pesado demais para este caso
+- ML model trained on VS Code data
+- High accuracy (~99.9% for 90 languages)
+- WASM-based (~4mb) — too heavy for this use case
 
-### Heurísticas manuais (custom)
-- Detectar por padrões: `SELECT` → sql, `def `+`:` → python, `fn `+`{` → rust, `<html` → html, etc.
-- Muito leve, zero dependências
-- Precisão razoável para as linguagens mais comuns (top 10-15)
-- O ray.so **não faz autodetect** — deixa o usuário selecionar
-
----
-
-## Recomendação
-
-**Usar a Opção A (Shiki client-side)** pelo seguinte raciocínio:
-
-1. Shiki já é dependência do projeto e o tema `vesper` já está configurado
-2. A experiência visual será idêntica entre o editor (input) e o resultado (CodeBlock)
-3. O padrão textarea-overlay é simples de implementar e mantém o controle total sobre o estilo
-4. Para autodetect, usar **heurísticas manuais** cobrindo as 15 linguagens mais comuns + `highlight.js` como fallback de segurança — sem peso extra de WASM
+### Manual heuristics (custom)
+- Detect by patterns: `SELECT` → sql, `def `+`:` → python, `fn `+`{` → rust, `<html` → html, etc.
+- Very lightweight, zero dependencies
+- Reasonable accuracy for the most common languages (top 10-15)
+- ray.so **does not autodetect** — it lets the user select
 
 ---
 
-## Especificação de implementação
+## Recommendation
 
-### Arquitetura
+**Use Option A (Shiki client-side)** for the following reasons:
+
+1. Shiki is already a project dependency and the `vesper` theme is already configured
+2. The visual experience will be identical between the editor (input) and the result (CodeBlock)
+3. The textarea-overlay pattern is simple to implement and keeps full control over styling
+4. For autodetect, use **manual heuristics** covering the 15 most common languages + `highlight.js` as a safety fallback — no WASM overhead
+
+---
+
+## Implementation specification
+
+### Architecture
 
 ```
 src/
   components/
-    code-editor.tsx          # Client component — editor principal
+    code-editor.tsx          # Client component — main editor
   lib/
-    detect-language.ts       # Heurísticas de detecção de linguagem
-    shiki-singleton.ts       # Singleton do highlighter client-side
+    detect-language.ts       # Language detection heuristics
+    shiki-singleton.ts       # Client-side highlighter singleton
 ```
 
 ### `shiki-singleton.ts`
 
-Cria e cacheia o highlighter Shiki no cliente (uma única instância por sessão):
+Creates and caches the Shiki highlighter on the client (one instance per session):
 
 ```ts
 import { createHighlighter } from "shiki";
@@ -131,7 +131,7 @@ export function getHighlighter() {
   if (!highlighterPromise) {
     highlighterPromise = createHighlighter({
       themes: ["vesper"],
-      langs: [], // lazy load por demanda
+      langs: [], // lazy load on demand
     });
   }
   return highlighterPromise;
@@ -140,9 +140,9 @@ export function getHighlighter() {
 
 ### `detect-language.ts`
 
-Heurísticas simples por ordem de prioridade:
+Simple heuristics in priority order:
 
-| Padrão | Linguagem |
+| Pattern | Language |
 |---|---|
 | `SELECT`, `INSERT`, `CREATE TABLE`, `WHERE` | `sql` |
 | `<html`, `<!DOCTYPE`, `<div`, `<head` | `html` |
@@ -159,11 +159,11 @@ Heurísticas simples por ordem de prioridade:
 | `{`, `}`, `"key":` (JSON structure) | `json` |
 | Fallback | `javascript` |
 
-Fallback final: `javascript` (a linguagem mais comum, e o Shiki lida bem com ela).
+Final fallback: `javascript` (the most common language, and Shiki handles it well).
 
 ### `code-editor.tsx`
 
-**Técnica:** Overlay — `<textarea>` transparente sobre `<div>` com highlight.
+**Technique:** Overlay — transparent `<textarea>` over `<div>` with highlighting.
 
 ```
 ┌──────────────────────────────────┐
@@ -179,72 +179,72 @@ Fallback final: `javascript` (a linguagem mais comum, e o Shiki lida bem com ela
 type CodeEditorProps = {
   value: string;
   onChange: (value: string) => void;
-  language?: string;           // override manual
+  language?: string;           // manual override
   onLanguageDetected?: (lang: string) => void;
   className?: string;
 };
 ```
 
-**Estado interno:**
-- `detectedLang: string` — linguagem detectada automaticamente
-- `manualLang: string | null` — override manual do usuário
-- `highlightedHtml: string` — output do Shiki
-- `isLoading: boolean` — enquanto carrega a linguagem no highlighter
+**Internal state:**
+- `detectedLang: string` — automatically detected language
+- `manualLang: string | null` — manual user override
+- `highlightedHtml: string` — Shiki output
+- `isLoading: boolean` — while loading the language in the highlighter
 
-**Comportamento:**
-1. Usuário digita/cola código
-2. Debounce de ~300ms após parar de digitar
-3. `detectLanguage(code)` determina a linguagem automaticamente
-4. Se `manualLang` estiver setado, usa ele em vez do detectado
-5. `getHighlighter()` carrega a linguagem se necessário
-6. `highlighter.codeToHtml(code, { lang, theme: "vesper" })` gera o HTML
-7. Renderiza o HTML no `<div>` overlay
+**Behavior:**
+1. User types/pastes code
+2. ~300ms debounce after stopping
+3. `detectLanguage(code)` determines the language automatically
+4. If `manualLang` is set, use it instead of the detected one
+5. `getHighlighter()` loads the language if necessary
+6. `highlighter.codeToHtml(code, { lang, theme: "vesper" })` generates the HTML
+7. Renders the HTML in the overlay `<div>`
 
-**CSS crítico para o overlay funcionar:**
-- `<textarea>` e `<div>` devem ter exatamente: `font-family`, `font-size`, `line-height`, `padding`, `letter-spacing` iguais
-- `<textarea>` fica com `color: transparent` e `caret-color: <cor normal>`
-- `<div>` fica com `pointer-events: none` e `user-select: none`
-- Ambos com `white-space: pre`, `word-break: break-all`, `overflow-wrap: break-word`
+**Critical CSS for the overlay to work:**
+- `<textarea>` and `<div>` must have identical: `font-family`, `font-size`, `line-height`, `padding`, `letter-spacing`
+- `<textarea>` has `color: transparent` and `caret-color: <normal color>`
+- `<div>` has `pointer-events: none` and `user-select: none`
+- Both with `white-space: pre`, `word-break: break-all`, `overflow-wrap: break-word`
 
-### Language selector no header
+### Language selector in the header
 
-Um dropdown estilizado usando **`@base-ui/react` Select** (consistente com o Toggle já implementado), exibindo:
-- A linguagem detectada automaticamente (ex: `javascript • auto`)
-- Opção de override manual com as ~20 linguagens mais comuns
-- Quando o usuário seleciona manualmente, o badge muda para `typescript • manual`
-- Quando está carregando a gramática: badge com opacidade reduzida + spinner sutil
+A styled dropdown using **`@base-ui/react` Select** (consistent with the already-implemented Toggle), showing:
+- The automatically detected language (e.g. `javascript • auto`)
+- Manual override option with the ~20 most common languages
+- When the user selects manually, the badge changes to `typescript • manual`
+- While loading the grammar: badge with reduced opacity + subtle spinner
 
-**Linguagens suportadas no seletor (top 20):**
+**Supported languages in the selector (top 20):**
 `javascript`, `typescript`, `tsx`, `jsx`, `python`, `rust`, `go`, `java`, `cpp`, `php`, `sql`, `html`, `css`, `bash`, `json`, `yaml`, `markdown`, `ruby`, `swift`, `kotlin`
 
 ---
 
-## Decisões tomadas
+## Decisions made
 
-| Questão | Decisão |
+| Question | Decision |
 |---|---|
-| Language selector UI | Dropdown estilizado com `@base-ui/react` Select |
-| Comportamento de edição | Inteligente: Tab indenta, Enter preserva recuo |
-| Loading state | Badge com opacidade reduzida enquanto carrega |
+| Language selector UI | Styled dropdown with `@base-ui/react` Select |
+| Editing behavior | Smart: Tab indents, Enter preserves indentation |
+| Loading state | Badge with reduced opacity while loading |
 
 ---
 
-## To-dos de implementação
+## Implementation to-dos
 
-- [ ] Criar `src/lib/shiki-singleton.ts` — singleton do highlighter client-side
-- [ ] Criar `src/lib/detect-language.ts` — heurísticas de detecção + mapa de linguagens
-- [ ] Criar `src/components/code-editor.tsx` — client component com overlay textarea+div
-- [ ] Implementar Tab/Enter/bracket inteligentes (baseado no ray.so)
-- [ ] Implementar debounce de 300ms no highlight
-- [ ] Criar language selector com `@base-ui/react` Select no header do editor
-- [ ] Implementar loading state sutil no badge de linguagem
-- [ ] Substituir `<CodeInput>` na homepage pelo `<CodeEditor>`
-- [ ] Garantir alinhamento pixel-perfect entre textarea e div de highlight
-- [ ] Testar com paste de código real: JS, TS, Python, SQL, Rust, Go, Bash, JSON
+- [ ] Create `src/lib/shiki-singleton.ts` — client-side highlighter singleton
+- [ ] Create `src/lib/detect-language.ts` — detection heuristics + language map
+- [ ] Create `src/components/code-editor.tsx` — client component with textarea+div overlay
+- [ ] Implement smart Tab/Enter/bracket handling (based on ray.so)
+- [ ] Implement 300ms debounce on highlight
+- [ ] Create language selector with `@base-ui/react` Select in the editor header
+- [ ] Implement subtle loading state on the language badge
+- [ ] Replace `<CodeInput>` on the homepage with `<CodeEditor>`
+- [ ] Ensure pixel-perfect alignment between textarea and highlight div
+- [ ] Test with real code paste: JS, TS, Python, SQL, Rust, Go, Bash, JSON
 
 ---
 
-## Referências
+## References
 
 - [ray.so — Editor.tsx](https://github.com/raycast/ray-so/blob/main/app/(navigation)/(code)/components/Editor.tsx)
 - [ray.so — HighlightedCode.tsx](https://github.com/raycast/ray-so/blob/main/app/(navigation)/(code)/components/HighlightedCode.tsx)

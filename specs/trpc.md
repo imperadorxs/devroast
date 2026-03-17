@@ -1,40 +1,40 @@
 # Spec — tRPC + TanStack Query
 
-## Contexto
+## Context
 
-O DevRoast precisa de uma camada de API para conectar o frontend ao banco (Drizzle/Postgres) e à IA. Vamos usar o tRPC v11 com o novo cliente TanStack React Query, que é mais próximo do TanStack Query nativo e substitui o cliente clássico `@trpc/react-query`.
+DevRoast needs an API layer to connect the frontend to the database (Drizzle/Postgres) and to the AI. We'll use tRPC v11 with the new TanStack React Query client, which is closer to native TanStack Query and replaces the classic `@trpc/react-query` client.
 
-A integração segue o padrão de **Server Components + prefetch**: routers são chamados diretamente no servidor via `caller`, e dados prefetchados são hidratados para o cliente via `HydrationBoundary`.
+The integration follows the **Server Components + prefetch** pattern: routers are called directly on the server via `caller`, and prefetched data is hydrated to the client via `HydrationBoundary`.
 
-Referências: [setup](https://trpc.io/docs/client/tanstack-react-query/setup) · [server components](https://trpc.io/docs/client/tanstack-react-query/server-components)
+References: [setup](https://trpc.io/docs/client/tanstack-react-query/setup) · [server components](https://trpc.io/docs/client/tanstack-react-query/server-components)
 
 ---
 
-## Arquitetura de arquivos
+## File architecture
 
 ```
 src/
   trpc/
-    init.ts              # initTRPC, contexto, helpers base
-    query-client.ts      # makeQueryClient — factory do QueryClient
-    server.ts            # caller, trpc proxy e helpers p/ Server Components
+    init.ts              # initTRPC, context, base helpers
+    query-client.ts      # makeQueryClient — QueryClient factory
+    server.ts            # caller, trpc proxy and helpers for Server Components
     client.tsx           # TRPCReactProvider, useTRPC — "use client"
     routers/
-      _app.ts            # appRouter raiz (agrega sub-routers)
-      submissions.ts     # procedures de submissions + leaderboard
+      _app.ts            # root appRouter (aggregates sub-routers)
+      submissions.ts     # submission + leaderboard procedures
   app/
     api/
       trpc/
         [trpc]/
-          route.ts       # fetch handler — endpoint HTTP do tRPC
-    layout.tsx           # monta TRPCReactProvider aqui
+          route.ts       # fetch handler — tRPC HTTP endpoint
+    layout.tsx           # mounts TRPCReactProvider here
 ```
 
 ---
 
-## Camada de contexto (`src/trpc/init.ts`)
+## Context layer (`src/trpc/init.ts`)
 
-O contexto injeta o cliente Drizzle em todas as procedures, evitando importar `db` diretamente em cada router.
+The context injects the Drizzle client into all procedures, avoiding direct `db` imports in each router.
 
 ```ts
 import { initTRPC } from "@trpc/server";
@@ -52,7 +52,7 @@ export const createCallerFactory = t.createCallerFactory;
 export const baseProcedure = t.procedure;
 ```
 
-> `cache()` do React garante que o contexto é criado apenas uma vez por request, mesmo que `createTRPCContext` seja chamado em múltiplos lugares no mesmo render.
+> React's `cache()` ensures the context is created only once per request, even if `createTRPCContext` is called in multiple places during the same render.
 
 ---
 
@@ -75,11 +75,11 @@ export function makeQueryClient() {
 }
 ```
 
-> `shouldDehydrateQuery` extendido para incluir queries `pending` permite iniciar o prefetch no servidor sem `await`, deixando o streaming do RSC completar a entrega ao cliente.
+> The extended `shouldDehydrateQuery` to include `pending` queries allows starting the prefetch on the server without `await`, letting RSC streaming complete the delivery to the client.
 
 ---
 
-## Helpers para Server Components (`src/trpc/server.ts`)
+## Helpers for Server Components (`src/trpc/server.ts`)
 
 ```ts
 import "server-only";
@@ -91,21 +91,21 @@ import { makeQueryClient } from "./query-client";
 import { appRouter } from "./routers/_app";
 import type { AppRouter } from "./routers/_app";
 
-// QueryClient estável por request (cache do React)
+// Stable QueryClient per request (React cache)
 export const getQueryClient = cache(makeQueryClient);
 
-// Proxy tipado para prefetch em Server Components
+// Typed proxy for prefetch in Server Components
 export const trpc = createTRPCOptionsProxy({
   ctx: createTRPCContext,
   router: appRouter,
   queryClient: getQueryClient,
 });
 
-// Caller direto — para quando o Server Component precisa do dado sem hidratar
+// Direct caller — for when the Server Component needs the data without hydrating
 const createCaller = createCallerFactory(appRouter);
 export const caller = createCaller(createTRPCContext);
 
-// Wrappers de conveniência
+// Convenience wrappers
 export function HydrateClient({ children }: { children: React.ReactNode }) {
   return (
     <HydrationBoundary state={dehydrate(getQueryClient())}>
@@ -122,12 +122,12 @@ export function prefetch<T extends Parameters<typeof getQueryClient>["length"] e
 ```
 
 > **`caller` vs `trpc` (proxy):**
-> - `caller.submissions.list()` → dado disponível só no servidor, sem hidratação
-> - `prefetch(trpc.submissions.list.queryOptions(...))` → dado prefetchado e hidratado via `HydrateClient` para uso em Client Components
+> - `caller.submissions.list()` → data available server-side only, no hydration
+> - `prefetch(trpc.submissions.list.queryOptions(...))` → data prefetched and hydrated via `HydrateClient` for use in Client Components
 
 ---
 
-## Provider para Client Components (`src/trpc/client.tsx`)
+## Provider for Client Components (`src/trpc/client.tsx`)
 
 ```tsx
 "use client";
@@ -174,7 +174,7 @@ export function TRPCReactProvider({ children }: { children: React.ReactNode }) {
 }
 ```
 
-> `browserQueryClient` como singleton de módulo evita recriar o `QueryClient` se React suspender durante o render inicial no cliente.
+> `browserQueryClient` as a module singleton avoids recreating the `QueryClient` if React suspends during the initial client render.
 
 ---
 
@@ -215,14 +215,14 @@ export type AppRouter = typeof appRouter;
 
 ### `src/trpc/routers/submissions.ts`
 
-Procedures mapeadas para as queries de referência do `specs/drizzle.md`:
+Procedures mapped to the reference queries from `specs/drizzle.md`:
 
-| Procedure | Tipo | Input | Descrição |
+| Procedure | Type | Input | Description |
 |---|---|---|---|
-| `submissions.roast` | `mutation` | `{ code, lang, roastMode }` | Chama IA, persiste submission + issues, retorna resultado completo |
-| `submissions.getById` | `query` | `{ id: string }` | Retorna uma submission + seus issues |
-| `submissions.leaderboard` | `query` | `{ limit?: number }` | Top submissions públicas ordenadas por score ASC |
-| `submissions.stats` | `query` | — | Total de submissions e score médio |
+| `submissions.roast` | `mutation` | `{ code, lang, roastMode }` | Calls AI, persists submission + issues, returns full result |
+| `submissions.getById` | `query` | `{ id: string }` | Returns a submission + its issues |
+| `submissions.leaderboard` | `query` | `{ limit?: number }` | Top public submissions sorted by score ASC |
+| `submissions.stats` | `query` | — | Total submissions and average score |
 
 ```ts
 import { z } from "zod";
@@ -238,7 +238,7 @@ export const submissionsRouter = createTRPCRouter({
       roastMode: z.boolean().default(false),
     }))
     .mutation(async ({ ctx, input }) => {
-      // chama IA → persiste → retorna
+      // call AI → persist → return
     }),
 
   getById: baseProcedure
@@ -282,9 +282,9 @@ export const submissionsRouter = createTRPCRouter({
 
 ---
 
-## Padrões de uso nas páginas
+## Usage patterns in pages
 
-### Server Component com prefetch (leaderboard)
+### Server Component with prefetch (leaderboard)
 
 ```tsx
 // src/app/leaderboard/page.tsx
@@ -303,7 +303,7 @@ export default function LeaderboardPage() {
 }
 ```
 
-### Client Component consumindo query prefetchada
+### Client Component consuming a prefetched query
 
 ```tsx
 // src/components/leaderboard-table.tsx
@@ -317,11 +317,11 @@ export function LeaderboardTable() {
   const { data } = useSuspenseQuery(
     trpc.submissions.leaderboard.queryOptions({ limit: 50 })
   );
-  // data já está disponível — sem loading state graças ao prefetch
+  // data is already available — no loading state thanks to prefetch
 }
 ```
 
-### Mutation na homepage
+### Mutation on the homepage
 
 ```tsx
 // src/app/page.tsx — "use client"
@@ -332,12 +332,12 @@ const trpc = useTRPC();
 const roast = useMutation(trpc.submissions.roast.mutationOptions());
 
 // roast.mutate({ code, lang, roastMode })
-// roast.data → resultado completo (submission + issues)
+// roast.data → full result (submission + issues)
 ```
 
 ---
 
-## Montagem do provider em `layout.tsx`
+## Mounting the provider in `layout.tsx`
 
 ```tsx
 // src/app/layout.tsx
@@ -359,51 +359,51 @@ export default function RootLayout({ children }) {
 
 ---
 
-## Decisões tomadas
+## Decisions made
 
-| Questão | Decisão | Justificativa |
+| Question | Decision | Rationale |
 |---|---|---|
-| Cliente tRPC | `@trpc/tanstack-react-query` (v11 novo) | Mais próximo do TanStack Query nativo, substitui o cliente clássico |
-| Contexto | `createTRPCContext` com `cache()` | Uma instância por request; injeta `db` em todas as procedures |
-| Transformer | Nenhum (sem `superjson`) | Tipos do schema são primitivos (string, number, boolean, Date) — não há necessidade |
-| SSR / prefetch | `prefetch()` + `HydrateClient` (sem `await`) | Inicia a query no servidor e faz streaming; página não bloqueia esperando dados |
-| Dado só no servidor | `caller` direto | Para casos onde o dado não precisa ser hidratado ao cliente |
-| Batching | `httpBatchLink` | Múltiplas queries na mesma página viram um único request HTTP |
-| Validação | `zod` | Padrão do ecossistema tRPC; inferência de tipos automática nas procedures |
-| Organização dos routers | `routers/submissions.ts` + `routers/_app.ts` | Escalável: cada domínio tem seu próprio router, `_app.ts` só agrega |
+| tRPC client | `@trpc/tanstack-react-query` (v11 new) | Closer to native TanStack Query, replaces the classic client |
+| Context | `createTRPCContext` with `cache()` | One instance per request; injects `db` into all procedures |
+| Transformer | None (no `superjson`) | Schema types are primitives (string, number, boolean, Date) — no need |
+| SSR / prefetch | `prefetch()` + `HydrateClient` (no `await`) | Starts the query on the server and streams; page doesn't block waiting for data |
+| Server-only data | Direct `caller` | For cases where data doesn't need to be hydrated to the client |
+| Batching | `httpBatchLink` | Multiple queries on the same page become a single HTTP request |
+| Validation | `zod` | tRPC ecosystem standard; automatic type inference in procedures |
+| Router organization | `routers/submissions.ts` + `routers/_app.ts` | Scalable: each domain has its own router, `_app.ts` only aggregates |
 
 ---
 
-## To-dos de implementação
+## Implementation to-dos
 
-### Dependências
+### Dependencies
 
-- [ ] Instalar `@trpc/server`, `@trpc/client`, `@trpc/tanstack-react-query`, `@tanstack/react-query`, `zod`, `server-only`, `client-only`
+- [ ] Install `@trpc/server`, `@trpc/client`, `@trpc/tanstack-react-query`, `@tanstack/react-query`, `zod`, `server-only`, `client-only`
 
 ```bash
 npm install @trpc/server @trpc/client @trpc/tanstack-react-query @tanstack/react-query zod server-only client-only
 ```
 
-### Setup do tRPC
+### tRPC setup
 
-- [ ] Criar `src/trpc/init.ts` com `createTRPCContext` (injeta `db`), `baseProcedure`, `createTRPCRouter`, `createCallerFactory`
-- [ ] Criar `src/trpc/query-client.ts` com `makeQueryClient`
-- [ ] Criar `src/trpc/server.ts` com `getQueryClient`, `trpc` proxy, `caller`, `HydrateClient`, `prefetch`
-- [ ] Criar `src/trpc/client.tsx` com `TRPCReactProvider` e exportar `useTRPC`
+- [ ] Create `src/trpc/init.ts` with `createTRPCContext` (injects `db`), `baseProcedure`, `createTRPCRouter`, `createCallerFactory`
+- [ ] Create `src/trpc/query-client.ts` with `makeQueryClient`
+- [ ] Create `src/trpc/server.ts` with `getQueryClient`, `trpc` proxy, `caller`, `HydrateClient`, `prefetch`
+- [ ] Create `src/trpc/client.tsx` with `TRPCReactProvider` and export `useTRPC`
 
 ### Routers
 
-- [ ] Criar `src/trpc/routers/_app.ts` com `appRouter` e `AppRouter` type
-- [ ] Criar `src/trpc/routers/submissions.ts` com procedures: `roast`, `getById`, `leaderboard`, `stats`
+- [ ] Create `src/trpc/routers/_app.ts` with `appRouter` and `AppRouter` type
+- [ ] Create `src/trpc/routers/submissions.ts` with procedures: `roast`, `getById`, `leaderboard`, `stats`
 
 ### HTTP endpoint
 
-- [ ] Criar `src/app/api/trpc/[trpc]/route.ts` com fetch handler (GET + POST)
+- [ ] Create `src/app/api/trpc/[trpc]/route.ts` with fetch handler (GET + POST)
 
-### Integração nas páginas
+### Page integration
 
-- [ ] Montar `TRPCReactProvider` em `src/app/layout.tsx`
-- [ ] Conectar botão "roast_my_code" em `src/app/page.tsx` à mutation `submissions.roast`
-- [ ] Implementar `src/app/roast/[id]/page.tsx` com prefetch de `submissions.getById`
-- [ ] Implementar `src/app/leaderboard/page.tsx` com prefetch de `submissions.leaderboard` + `submissions.stats`
-- [ ] Criar Client Components que consomem as queries prefetchadas via `useSuspenseQuery`
+- [ ] Mount `TRPCReactProvider` in `src/app/layout.tsx`
+- [ ] Connect the "roast_my_code" button in `src/app/page.tsx` to the `submissions.roast` mutation
+- [ ] Implement `src/app/roast/[id]/page.tsx` with `submissions.getById` prefetch
+- [ ] Implement `src/app/leaderboard/page.tsx` with `submissions.leaderboard` + `submissions.stats` prefetch
+- [ ] Create Client Components that consume prefetched queries via `useSuspenseQuery`

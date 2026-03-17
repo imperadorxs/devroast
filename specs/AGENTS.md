@@ -1,34 +1,34 @@
-# Specs — Formato e convenções
+# Specs — Format and conventions
 
-Toda feature não trivial ganha um arquivo `.md` nesta pasta **antes** de ser implementada.
+Every non-trivial feature gets a `.md` file in this folder **before** being implemented.
 
-## Estrutura de um spec
+## Spec structure
 
 ```
-# Spec — <nome da feature>
+# Spec — <feature name>
 
-## Contexto
-O que é, por que estamos fazendo, qual problema resolve.
+## Context
+What it is, why we're doing it, what problem it solves.
 
-## Pesquisa / Abordagens       ← opcional, só quando há trade-offs reais
-Comparação de opções com prós, contras e recomendação final.
+## Research / Approaches       ← optional, only when there are real trade-offs
+Comparison of options with pros, cons, and final recommendation.
 
-## <Seções técnicas livres>
-Arquitetura de arquivos, tipos, queries, contratos de API, diagramas —
-o que for necessário para quem for implementar não precisar adivinhar nada.
+## <Free technical sections>
+File architecture, types, queries, API contracts, diagrams —
+whatever is needed so the implementer doesn't have to guess anything.
 
-## Decisões tomadas
-Tabela com as decisões não-óbvias: | Questão | Decisão | Justificativa |
+## Decisions made
+Table with non-obvious decisions: | Question | Decision | Rationale |
 
-## To-dos de implementação
-Checklist granular e acionável. Cada item = uma coisa concreta a fazer.
+## Implementation to-dos
+Granular, actionable checklist. Each item = one concrete thing to do.
 ```
 
-## Regras
+## Rules
 
-- **Escreva antes de implementar.** O spec é o contrato; o código é a consequência.
-- **Seções técnicas são livres** — adicione o que for útil (schema, props, queries, ASCII diagrams). Remova o que não for.
-- **Pesquisa é opcional** — inclua só quando a escolha de abordagem não for óbvia.
-- **To-dos devem ser granulares** — cada item deve ser executável sem abrir o spec.
-- **Decisões tomadas registram o porquê**, não o quê — o quê já está no código.
-- Specs não são docs finais; podem e devem ser atualizados conforme a implementação revela novos trade-offs.
+- **Write before implementing.** The spec is the contract; the code is the consequence.
+- **Technical sections are free-form** — add what's useful (schema, props, queries, ASCII diagrams). Remove what isn't.
+- **Research is optional** — include it only when the approach choice is not obvious.
+- **To-dos must be granular** — each item must be executable without opening the spec.
+- **Decisions made record the why**, not the what — the what is already in the code.
+- Specs are not final docs; they can and should be updated as implementation reveals new trade-offs.

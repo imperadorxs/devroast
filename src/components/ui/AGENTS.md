@@ -1,36 +1,36 @@
-# UI Components — Padrões de criação
+# UI Components — Creation patterns
 
-Este arquivo documenta os padrões obrigatórios para criação de componentes dentro de `src/components/ui`. Todo componente novo deve seguir estes padrões.
-
----
-
-## Convenção de nomenclatura de arquivos AGENTS.md
-
-- Todo arquivo de instruções para agentes deve ser nomeado **`AGENTS.md`** (letras maiúsculas).
-- Isso se aplica a qualquer pasta do projeto: `src/`, `src/components/`, `src/components/ui/`, etc.
-- Nunca crie `agents.md`, `Agents.md` ou qualquer outra variação com letras minúsculas.
+This file documents the mandatory patterns for creating components inside `src/components/ui`. Every new component must follow these patterns.
 
 ---
 
-## Regras gerais
+## AGENTS.md file naming convention
 
-- **Nunca use `default export`.** Sempre use named exports.
-- **Nunca importe `twMerge` diretamente.** O `tailwind-variants` já faz o merge internamente — passe `className` como propriedade da chamada `tv()`.
-- **Sempre estenda as props nativas do elemento HTML** correspondente via `ComponentProps<"elemento">`.
-- **Sempre use `tailwind-variants` (`tv`)** para definir variantes de estilo.
+- Every agent instruction file must be named **`AGENTS.md`** (uppercase).
+- This applies to any folder in the project: `src/`, `src/components/`, `src/components/ui/`, etc.
+- Never create `agents.md`, `Agents.md`, or any other lowercase variation.
 
 ---
 
-## Estrutura de um componente
+## General rules
+
+- **Never use `default export`.** Always use named exports.
+- **Never import `twMerge` directly.** `tailwind-variants` already does the merge internally — pass `className` as a property of the `tv()` call.
+- **Always extend the native HTML element props** via `ComponentProps<"element">`.
+- **Always use `tailwind-variants` (`tv`)** to define style variants.
+
+---
+
+## Component structure
 
 ```tsx
 import type { ComponentProps } from "react";
 import { tv, type VariantProps } from "tailwind-variants";
 
-// 1. Defina o recipe com tv()
+// 1. Define the recipe with tv()
 const component = tv({
   base: [
-    // classes base que se aplicam sempre
+    // base classes that always apply
   ],
   variants: {
     variant: {
@@ -49,38 +49,38 @@ const component = tv({
   },
 });
 
-// 2. Derive o tipo combinando ComponentProps com VariantProps
-type ComponentProps = ComponentProps<"elemento"> & VariantProps<typeof component>;
+// 2. Derive the type by combining ComponentProps with VariantProps
+type ComponentProps = ComponentProps<"element"> & VariantProps<typeof component>;
 
-// 3. Desestruture variant, size e className — passe o resto via spread
+// 3. Destructure variant, size and className — spread the rest
 export function Component({ variant, size, className, ...props }: ComponentProps) {
-  // 4. Passe className dentro da chamada tv() — não use twMerge
-  return <elemento {...props} className={component({ variant, size, className })} />;
+  // 4. Pass className inside the tv() call — do not use twMerge
+  return <element {...props} className={component({ variant, size, className })} />;
 }
 ```
 
 ---
 
-## Por que não usar `twMerge` explicitamente
+## Why not use `twMerge` explicitly
 
-O `tailwind-variants` já integra `tailwind-merge` internamente. Quando você passa `className` diretamente na chamada do recipe — `tv({ variant, size, className })` — ele garante que conflitos de classes Tailwind sejam resolvidos corretamente sem necessidade de uma chamada extra a `twMerge`.
+`tailwind-variants` already integrates `tailwind-merge` internally. When you pass `className` directly in the recipe call — `tv({ variant, size, className })` — it ensures Tailwind class conflicts are resolved correctly without needing an extra call to `twMerge`.
 
-Usar `twMerge(tv(...), className)` é redundante e deve ser evitado.
+Using `twMerge(tv(...), className)` is redundant and should be avoided.
 
 ---
 
-## Nomenclatura
+## Naming conventions
 
-| Item | Convenção |
+| Item | Convention |
 |---|---|
-| Arquivo | `kebab-case.tsx` (ex: `button.tsx`, `icon-button.tsx`) |
-| Recipe `tv()` | `camelCase` igual ao nome do componente em minúsculo (ex: `button`, `iconButton`) |
-| Tipo de props | `PascalCase` + sufixo `Props` (ex: `ButtonProps`) |
-| Componente exportado | `PascalCase` (ex: `Button`) |
+| File | `kebab-case.tsx` (e.g. `button.tsx`, `icon-button.tsx`) |
+| `tv()` recipe | `camelCase` matching the lowercase component name (e.g. `button`, `iconButton`) |
+| Props type | `PascalCase` + `Props` suffix (e.g. `ButtonProps`) |
+| Exported component | `PascalCase` (e.g. `Button`) |
 
 ---
 
-## Exemplo de referência
+## Reference example
 
 `src/components/ui/button.tsx`
 
