@@ -1,6 +1,9 @@
 import { asc, eq } from "drizzle-orm";
+import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { CodeBlock } from "@/components/code-block";
+import { ShareButton } from "@/components/share-button";
 import { AnalysisCard } from "@/components/ui/analysis-card";
 import type { BadgeSeverity } from "@/components/ui/badge";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +12,54 @@ import { ScoreRing } from "@/components/ui/score-ring";
 import { db } from "@/db";
 import { issues, submissions } from "@/db/schema";
 import { computeDiff } from "@/lib/compute-diff";
+
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
+
+type PageProps = {
+	params: Promise<{ id: string }>;
+};
+
+// ---------------------------------------------------------------------------
+// Metadata
+// ---------------------------------------------------------------------------
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+	const { id } = await params;
+
+	const [submission] = await db
+		.select({
+			score: submissions.score,
+			verdict: submissions.verdict,
+			roastQuote: submissions.roastQuote,
+		})
+		.from(submissions)
+		.where(eq(submissions.id, id));
+
+	if (!submission) return {};
+
+	const score = Number(submission.score);
+	const title = `${score}/10 — ${submission.verdict.replace(/_/g, " ")} · devroast`;
+	const description = submission.roastQuote;
+	const imageUrl = `/api/og/roast/${id}`;
+
+	return {
+		title,
+		description,
+		openGraph: {
+			title,
+			description,
+			images: [{ url: imageUrl, width: 1200, height: 630, type: "image/webp" }],
+		},
+		twitter: {
+			card: "summary_large_image",
+			title,
+			description,
+			images: [imageUrl],
+		},
+	};
+}
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -39,10 +90,6 @@ function Divider() {
 // Page
 // ---------------------------------------------------------------------------
 
-type PageProps = {
-	params: Promise<{ id: string }>;
-};
-
 export default async function RoastResultPage({ params }: PageProps) {
 	const { id } = await params;
 
@@ -50,6 +97,12 @@ export default async function RoastResultPage({ params }: PageProps) {
 	const [submission] = await db.select().from(submissions).where(eq(submissions.id, id));
 
 	if (!submission) notFound();
+
+	// Build absolute share URL
+	const headersList = await headers();
+	const host = headersList.get("host") ?? "localhost:3000";
+	const protocol = host.startsWith("localhost") ? "http" : "https";
+	const shareUrl = `${protocol}://${host}/roast/${id}`;
 
 	// Fetch issues ordered by order column
 	const submissionIssues = await db
@@ -81,17 +134,20 @@ export default async function RoastResultPage({ params }: PageProps) {
 					{/* Roast quote */}
 					<p className="font-mono text-xl leading-relaxed text-zinc-50">{submission.roastQuote}</p>
 
-					{/* Meta */}
-					<div className="flex items-center gap-4 font-mono text-xs text-gray-600">
-						<span>lang: {submission.lang}</span>
-						<span>·</span>
-						<span>{submission.lineCount} lines</span>
-						{submission.roastMode && (
-							<>
-								<span>·</span>
-								<span className="text-emerald-600">roast mode</span>
-							</>
-						)}
+					{/* Meta + share */}
+					<div className="flex items-center gap-4">
+						<div className="flex items-center gap-4 font-mono text-xs text-gray-600">
+							<span>lang: {submission.lang}</span>
+							<span>·</span>
+							<span>{submission.lineCount} lines</span>
+							{submission.roastMode && (
+								<>
+									<span>·</span>
+									<span className="text-emerald-600">roast mode</span>
+								</>
+							)}
+						</div>
+						<ShareButton url={shareUrl} />
 					</div>
 				</div>
 			</div>
