@@ -1,7 +1,10 @@
+import { asc, avg, count, eq } from "drizzle-orm";
+import { cacheLife } from "next/cache";
 import { twMerge } from "tailwind-merge";
 import { CodeBlock } from "@/components/code-block";
 import { LeaderboardRowExpander } from "@/components/leaderboard-row-expander";
-import { getLeaderboard, getStats } from "@/db/queries";
+import { db } from "@/db";
+import { submissions } from "@/db/schema";
 
 function scoreColor(score: number): string {
 	if (score <= 2.0) return "text-red-500";
@@ -66,7 +69,30 @@ async function LeaderboardEntry({ entry, rank }: { entry: Entry; rank: number })
 }
 
 export async function LeaderboardContent() {
-	const [entries, stats] = await Promise.all([getLeaderboard(20), getStats()]);
+	"use cache";
+	cacheLife("hours");
+
+	const [rawEntries, statsRows] = await Promise.all([
+		db
+			.select({
+				id: submissions.id,
+				code: submissions.code,
+				lang: submissions.lang,
+				score: submissions.score,
+				lineCount: submissions.lineCount,
+			})
+			.from(submissions)
+			.where(eq(submissions.isPublic, true))
+			.orderBy(asc(submissions.score))
+			.limit(20),
+		db
+			.select({ total: count(), avgScore: avg(submissions.score) })
+			.from(submissions)
+			.where(eq(submissions.isPublic, true)),
+	]);
+
+	const entries = rawEntries.map((row) => ({ ...row, score: Number(row.score) }));
+	const stats = { total: statsRows[0].total, avgScore: Number(statsRows[0].avgScore ?? 0) };
 
 	return (
 		<div className="flex flex-col gap-10">

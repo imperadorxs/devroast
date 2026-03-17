@@ -1,11 +1,37 @@
+import { asc, avg, count, eq } from "drizzle-orm";
+import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { twMerge } from "tailwind-merge";
 import { CodeBlock } from "@/components/code-block";
 import { LeaderboardRowExpander } from "@/components/leaderboard-row-expander";
-import { getLeaderboard, getStats } from "@/db/queries";
+import { db } from "@/db";
+import { submissions } from "@/db/schema";
 
 export async function LeaderboardPreview() {
-	const [entries, stats] = await Promise.all([getLeaderboard(3), getStats()]);
+	"use cache";
+	cacheLife("hours");
+
+	const [rawEntries, statsRows] = await Promise.all([
+		db
+			.select({
+				id: submissions.id,
+				code: submissions.code,
+				lang: submissions.lang,
+				score: submissions.score,
+				lineCount: submissions.lineCount,
+			})
+			.from(submissions)
+			.where(eq(submissions.isPublic, true))
+			.orderBy(asc(submissions.score))
+			.limit(3),
+		db
+			.select({ total: count(), avgScore: avg(submissions.score) })
+			.from(submissions)
+			.where(eq(submissions.isPublic, true)),
+	]);
+
+	const entries = rawEntries.map((row) => ({ ...row, score: Number(row.score) }));
+	const stats = { total: statsRows[0].total, avgScore: Number(statsRows[0].avgScore ?? 0) };
 
 	return (
 		<div className="flex flex-col gap-6">

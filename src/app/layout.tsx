@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { JetBrains_Mono } from "next/font/google";
+import { Suspense } from "react";
 import { Navbar } from "@/components/navbar";
 import { TRPCReactProvider } from "@/trpc/client";
 import "./globals.css";
@@ -22,10 +23,12 @@ export default function RootLayout({
 	return (
 		<html lang="pt-BR">
 			<body className={`${jetbrainsMono.variable} bg-bg-page`}>
-				<TRPCReactProvider>
-					<Navbar links={[{ label: "leaderboard", href: "/leaderboard" }]} />
-					{children}
-				</TRPCReactProvider>
+				<Suspense>
+					<TRPCReactProvider>
+						<Navbar links={[{ label: "leaderboard", href: "/leaderboard" }]} />
+						{children}
+					</TRPCReactProvider>
+				</Suspense>
 			</body>
 		</html>
 	);
