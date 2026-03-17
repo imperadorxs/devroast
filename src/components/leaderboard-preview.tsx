@@ -1,19 +1,8 @@
 import Link from "next/link";
 import { twMerge } from "tailwind-merge";
+import { CodeBlock } from "@/components/code-block";
+import { LeaderboardRowExpander } from "@/components/leaderboard-row-expander";
 import { caller } from "@/trpc/server";
-
-function isComment(line: string) {
-	return line.startsWith("//") || line.startsWith("--") || line.startsWith("#");
-}
-
-// First 3 lines of code, trimmed to avoid huge cells
-function getPreviewLines(code: string): string[] {
-	return code
-		.split("\n")
-		.map((l) => l.trim())
-		.filter((l) => l.length > 0)
-		.slice(0, 3);
-}
 
 export async function LeaderboardPreview() {
 	const [entries, stats] = await Promise.all([
@@ -53,45 +42,52 @@ export async function LeaderboardPreview() {
 				</div>
 
 				{/* Rows */}
-				{entries.map((entry, i) => {
-					const lines = getPreviewLines(entry.code);
-
-					return (
-						<div
-							key={entry.id}
-							className={twMerge(
-								"flex items-start px-5 py-4",
-								i < entries.length - 1 && "border-b border-border"
-							)}
-						>
-							<span
+				{
+					await Promise.all(
+						entries.map(async (entry, i) => (
+							<div
+								key={entry.id}
 								className={twMerge(
-									"w-[50px] font-mono text-xs",
-									i === 0 ? "text-amber-500" : "text-gray-500"
+									"flex items-start gap-4 px-5 py-4",
+									i < entries.length - 1 && "border-b border-border"
 								)}
 							>
-								{i + 1}
-							</span>
-							<span className="w-[70px] font-mono text-xs font-bold text-red-500">
-								{entry.score.toFixed(1)}
-							</span>
-							<div className="flex flex-1 flex-col gap-0.5 overflow-hidden">
-								{lines.map((line) => (
-									<span
-										key={line}
-										className={twMerge(
-											"truncate font-mono text-xs",
-											isComment(line) ? "text-code-comment" : "text-zinc-50"
-										)}
-									>
-										{line}
-									</span>
-								))}
+								{/* Rank */}
+								<span
+									className={twMerge(
+										"w-[50px] shrink-0 font-mono text-xs",
+										i === 0 ? "text-amber-500" : "text-gray-500"
+									)}
+								>
+									{i + 1}
+								</span>
+
+								{/* Score */}
+								<span className="w-[70px] shrink-0 font-mono text-xs font-bold text-red-500">
+									{entry.score.toFixed(1)}
+								</span>
+
+								{/* Code — collapsible com syntax highlight */}
+								<div className="min-w-0 flex-1">
+									<LeaderboardRowExpander
+										codeSlot={
+											<CodeBlock.Content
+												code={entry.code}
+												lang={entry.lang}
+												className="[&>pre]:!bg-transparent [&>pre]:!p-0 [&>pre]:text-xs [&>pre]:leading-5"
+											/>
+										}
+									/>
+								</div>
+
+								{/* Lang */}
+								<span className="w-[100px] shrink-0 font-mono text-xs text-gray-500">
+									{entry.lang}
+								</span>
 							</div>
-							<span className="w-[100px] font-mono text-xs text-gray-500">{entry.lang}</span>
-						</div>
-					);
-				})}
+						))
+					)
+				}
 			</div>
 
 			{/* Footer — total roasts */}
