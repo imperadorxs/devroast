@@ -1,6 +1,6 @@
 "use client";
 
-import { Select } from "@base-ui/react";
+import { ScrollArea, Select } from "@base-ui/react";
 import { ChevronDown } from "lucide-react";
 import { type KeyboardEventHandler, useCallback, useEffect, useRef, useState } from "react";
 import { twMerge } from "tailwind-merge";
@@ -21,32 +21,35 @@ function handleTab(textarea: HTMLTextAreaElement, shift: boolean) {
 
 	if (start === end) {
 		if (shift) {
-			// Dedent — remove até 2 espaços no início da linha
 			const lineStart = before.lastIndexOf("\n") + 1;
 			textarea.setSelectionRange(lineStart, end);
 			const line = value.slice(lineStart, end);
-			const dedented = line.replace(/^ {1,2}/, "");
-			document.execCommand("insertText", false, dedented);
+			document.execCommand("insertText", false, line.replace(/^ {1,2}/, ""));
 		} else {
 			document.execCommand("insertText", false, "  ");
 		}
 	} else {
-		// Seleção múltipla — indenta/dedenta cada linha
 		const lineStart = value.slice(0, start).lastIndexOf("\n") + 1;
 		textarea.setSelectionRange(lineStart, end);
 		const selected = value.slice(lineStart, end);
 		if (shift) {
-			const dedented = selected
-				.split("\n")
-				.map((l) => l.replace(/^ {1,2}/, ""))
-				.join("\n");
-			document.execCommand("insertText", false, dedented);
+			document.execCommand(
+				"insertText",
+				false,
+				selected
+					.split("\n")
+					.map((l) => l.replace(/^ {1,2}/, ""))
+					.join("\n")
+			);
 		} else {
-			const indented = selected
-				.split("\n")
-				.map((l) => `  ${l}`)
-				.join("\n");
-			document.execCommand("insertText", false, indented);
+			document.execCommand(
+				"insertText",
+				false,
+				selected
+					.split("\n")
+					.map((l) => `  ${l}`)
+					.join("\n")
+			);
 		}
 	}
 }
@@ -118,7 +121,6 @@ function LanguageSelector({
 			<Select.Portal>
 				<Select.Positioner sideOffset={6} align="end">
 					<Select.Popup className="z-50 min-w-[160px] overflow-hidden rounded border border-border bg-bg-input py-1 shadow-lg">
-						{/* Auto option */}
 						<button
 							type="button"
 							onClick={onResetToAuto}
@@ -172,19 +174,24 @@ export function CodeEditor({ value, onChange, placeholder, className }: CodeEdit
 
 	const textareaRef = useRef<HTMLTextAreaElement>(null);
 	const highlightRef = useRef<HTMLDivElement>(null);
+	const lineNumbersRef = useRef<HTMLDivElement>(null);
 	const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
 	const activeLang = manualLang ?? detectedLang;
 
-	// Sync scroll between textarea and highlight layer
+	// Sync highlight layer + line numbers scroll with textarea
 	const syncScroll = useCallback(() => {
-		if (textareaRef.current && highlightRef.current) {
-			highlightRef.current.scrollTop = textareaRef.current.scrollTop;
-			highlightRef.current.scrollLeft = textareaRef.current.scrollLeft;
+		const ta = textareaRef.current;
+		if (!ta) return;
+		if (highlightRef.current) {
+			highlightRef.current.scrollTop = ta.scrollTop;
+			highlightRef.current.scrollLeft = ta.scrollLeft;
+		}
+		if (lineNumbersRef.current) {
+			lineNumbersRef.current.scrollTop = ta.scrollTop;
 		}
 	}, []);
 
-	// Re-highlight whenever code or active language changes
 	const runHighlight = useCallback(async (code: string, lang: string) => {
 		if (!code.trim()) {
 			setHighlightedHtml("");
@@ -196,9 +203,7 @@ export function CodeEditor({ value, onChange, placeholder, className }: CodeEdit
 		setIsLoading(false);
 	}, []);
 
-	// Debounced trigger on value change
-	// Delay zero quando ainda não há highlight (ex: primeiro paste) — resposta imediata
-	// Delay 300ms para edições subsequentes — evita highlight a cada tecla
+	// Debounce: 0ms no primeiro highlight, 300ms para edições subsequentes
 	useEffect(() => {
 		const lang = manualLang ?? detectLanguage(value);
 		if (!manualLang) setDetectedLang(lang);
@@ -214,7 +219,7 @@ export function CodeEditor({ value, onChange, placeholder, className }: CodeEdit
 		};
 	}, [value, manualLang, runHighlight, highlightedHtml]);
 
-	// Re-highlight immediately when language is manually changed
+	// Re-highlight imediatamente ao trocar a linguagem manualmente
 	useEffect(() => {
 		if (manualLang) runHighlight(value, manualLang);
 	}, [manualLang, value, runHighlight]);
@@ -269,8 +274,9 @@ export function CodeEditor({ value, onChange, placeholder, className }: CodeEdit
 
 			{/* Editor body */}
 			<div className="flex min-h-0 flex-1">
-				{/* Line numbers */}
+				{/* Line numbers — scroll sincronizado via syncScroll */}
 				<div
+					ref={lineNumbersRef}
 					className="w-12 shrink-0 select-none overflow-hidden border-r border-border bg-bg-subtle py-4 text-right"
 					aria-hidden
 				>
@@ -281,48 +287,68 @@ export function CodeEditor({ value, onChange, placeholder, className }: CodeEdit
 					))}
 				</div>
 
-				{/* Overlay container */}
-				<div className="relative flex-1 overflow-hidden">
-					{/* Highlight layer — behind */}
-					<div
-						ref={highlightRef}
-						aria-hidden
-						className={twMerge(
-							"pointer-events-none absolute inset-0 overflow-auto p-4",
-							"font-mono text-xs leading-6",
-							"select-none whitespace-pre",
-							// Reset shiki's <pre> styles so our container controls sizing
-							"[&>pre]:m-0 [&>pre]:bg-transparent! [&>pre]:p-0 [&>pre]:font-[inherit] [&>pre]:text-[inherit] [&>pre]:leading-[inherit]",
-							"[&>pre>code]:font-[inherit] [&>pre>code]:text-[inherit] [&>pre>code]:leading-[inherit]"
-						)}
-						// biome-ignore lint/security/noDangerouslySetInnerHtml: shiki output is trusted
-						dangerouslySetInnerHTML={{ __html: highlightedHtml }}
-					/>
+				{/* ScrollArea wraps the overlay editor area */}
+				<ScrollArea.Root className="relative flex-1 overflow-hidden">
+					<ScrollArea.Viewport className="size-full">
+						{/* Conteúdo precisa de tamanho mínimo para o scroll funcionar */}
+						<div className="relative min-h-full">
+							{/* Highlight layer — behind */}
+							<div
+								ref={highlightRef}
+								aria-hidden
+								className={twMerge(
+									"pointer-events-none absolute inset-0 p-4",
+									"font-mono text-xs leading-6",
+									"select-none whitespace-pre",
+									"[&>pre]:m-0 [&>pre]:bg-transparent! [&>pre]:p-0 [&>pre]:font-[inherit] [&>pre]:text-[inherit] [&>pre]:leading-[inherit]",
+									"[&>pre>code]:font-[inherit] [&>pre>code]:text-[inherit] [&>pre>code]:leading-[inherit]"
+								)}
+								// biome-ignore lint/security/noDangerouslySetInnerHtml: shiki output is trusted
+								dangerouslySetInnerHTML={{ __html: highlightedHtml }}
+							/>
 
-					{/* Textarea layer — on top, transparent text */}
-					<textarea
-						ref={textareaRef}
-						value={value}
-						onChange={(e) => onChange(e.target.value)}
-						onKeyDown={handleKeyDown}
-						onScroll={syncScroll}
-						placeholder={placeholder}
-						spellCheck={false}
-						autoComplete="off"
-						autoCapitalize="off"
-						autoCorrect="off"
-						data-enable-grammarly="false"
-						className="absolute inset-0 w-full resize-none bg-transparent p-4 font-mono text-xs leading-6 outline-none placeholder:text-zinc-700"
-						style={{
-							// Mostra o texto em zinc-100 enquanto o highlight não está pronto
-							// Assim o usuário nunca vê o editor em branco após colar
-							color: highlightedHtml ? "transparent" : "var(--color-zinc-100)",
-							caretColor: "var(--color-zinc-100)",
-							whiteSpace: "pre",
-							tabSize: 2,
-						}}
-					/>
-				</div>
+							{/* Textarea layer — on top, transparent text */}
+							<textarea
+								ref={textareaRef}
+								value={value}
+								onChange={(e) => onChange(e.target.value)}
+								onKeyDown={handleKeyDown}
+								onScroll={syncScroll}
+								placeholder={placeholder}
+								spellCheck={false}
+								autoComplete="off"
+								autoCapitalize="off"
+								autoCorrect="off"
+								data-enable-grammarly="false"
+								className="absolute inset-0 w-full resize-none bg-transparent p-4 font-mono text-xs leading-6 outline-none placeholder:text-zinc-700"
+								style={{
+									color: highlightedHtml ? "transparent" : "var(--color-zinc-100)",
+									caretColor: "var(--color-zinc-100)",
+									whiteSpace: "pre",
+									tabSize: 2,
+								}}
+							/>
+						</div>
+					</ScrollArea.Viewport>
+
+					{/* Vertical scrollbar */}
+					<ScrollArea.Scrollbar
+						orientation="vertical"
+						className="flex w-2 touch-none select-none p-px transition-opacity duration-150 hover:w-2.5 data-[hovering]:opacity-100 data-[orientation=vertical]:flex-col"
+					>
+						<ScrollArea.Thumb className="relative flex-1 rounded-full bg-zinc-700 hover:bg-zinc-500" />
+					</ScrollArea.Scrollbar>
+
+					{/* Horizontal scrollbar */}
+					<ScrollArea.Scrollbar
+						orientation="horizontal"
+						className="flex h-2 touch-none select-none p-px transition-opacity duration-150 hover:h-2.5 data-[hovering]:opacity-100 data-[orientation=horizontal]:flex-row"
+					>
+						<ScrollArea.Thumb className="relative flex-1 rounded-full bg-zinc-700 hover:bg-zinc-500" />
+					</ScrollArea.Scrollbar>
+
+					<ScrollArea.Corner className="bg-bg-subtle" />
+				</ScrollArea.Root>
 			</div>
 		</div>
 	);
