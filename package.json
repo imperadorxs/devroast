@@ -8,11 +8,19 @@
     "start": "next start",
     "lint": "biome lint ./src",
     "format": "biome format ./src --write",
-    "check": "biome check ./src --write"
+    "check": "biome check ./src --write",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:studio": "drizzle-kit studio",
+    "db:push": "drizzle-kit push",
+    "db:seed": "tsx src/db/seed.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.3.0",
+    "drizzle-orm": "^0.45.1",
+    "lucide-react": "^0.577.0",
     "next": "16.1.7",
+    "pg": "^8.20.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "shiki": "^4.0.2",
@@ -21,11 +29,15 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.7",
+    "@faker-js/faker": "^9.9.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
+    "@types/pg": "^8.18.0",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "drizzle-kit": "^0.31.10",
     "tailwindcss": "^4",
+    "tsx": "^4.21.0",
     "typescript": "^5"
   }
 }
