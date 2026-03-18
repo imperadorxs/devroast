@@ -33,7 +33,7 @@ export function Toggle({ label, id, className, ...props }: ToggleProps) {
 			</Switch.Root>
 
 			{label && (
-				<label htmlFor={id} className="cursor-pointer font-mono text-xs text-zinc-500">
+				<label htmlFor={id} className="cursor-pointer font-mono text-xs text-zinc-400">
 					{label}
 				</label>
 			)}

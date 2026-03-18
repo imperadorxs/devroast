@@ -14,7 +14,7 @@ export default function HomePage() {
 					<span className="text-emerald-500">$ </span>
 					<span className="text-zinc-50">paste your code. get roasted.</span>
 				</h1>
-				<p className="font-mono text-sm text-gray-500">
+				<p className="font-mono text-sm text-gray-400">
 					{"// drop your code below and we'll rate it — brutally honest or full roast mode"}
 				</p>
 			</div>

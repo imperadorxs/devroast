@@ -1,3 +1,4 @@
+import { cacheLife } from "next/cache";
 import type { ComponentProps } from "react";
 import { codeToHtml } from "shiki";
 import { twMerge } from "tailwind-merge";
@@ -33,7 +34,7 @@ function CodeBlockHeader({ className, children, ...props }: ComponentProps<"div"
 }
 
 function CodeBlockFilename({ className, ...props }: ComponentProps<"span">) {
-	return <span {...props} className={twMerge("text-xs text-zinc-500", className)} />;
+	return <span {...props} className={twMerge("text-xs text-zinc-400", className)} />;
 }
 
 async function CodeBlockContent({
@@ -45,6 +46,9 @@ async function CodeBlockContent({
 	lang: string;
 	className?: string;
 }) {
+	"use cache";
+	cacheLife("max");
+
 	const html = await codeToHtml(code, { lang, theme: "vesper" });
 
 	return (

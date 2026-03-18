@@ -27,7 +27,7 @@ export function Navbar({ links, className }: NavbarProps) {
 						<Link
 							key={link.href}
 							href={link.href}
-							className="font-mono text-xs text-zinc-500 transition-colors hover:text-zinc-300"
+							className="font-mono text-xs text-zinc-400 transition-colors hover:text-zinc-200"
 						>
 							{link.label}
 						</Link>

@@ -28,7 +28,7 @@ export function LeaderboardRowExpander({ codeSlot, lineCount }: LeaderboardRowEx
 				<button
 					type="button"
 					onClick={() => setExpanded((v) => !v)}
-					className="self-start pt-1.5 font-mono text-xs text-gray-600 transition-colors hover:text-zinc-300"
+					className="self-start pt-1.5 font-mono text-xs text-gray-400 transition-colors hover:text-zinc-200"
 				>
 					{expanded ? "// collapse" : "// show more"}
 				</button>

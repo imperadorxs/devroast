@@ -101,8 +101,8 @@ function LanguageSelector({
 			<Select.Trigger
 				className={twMerge(
 					"flex cursor-pointer items-center gap-1.5 rounded px-2 py-1",
-					"font-mono text-xs text-zinc-500 transition-colors",
-					"hover:bg-zinc-800 hover:text-zinc-300",
+					"font-mono text-xs text-zinc-400 transition-colors",
+					"hover:bg-zinc-800 hover:text-zinc-200",
 					"focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500",
 					isLoading && "opacity-50"
 				)}
@@ -110,11 +110,11 @@ function LanguageSelector({
 				<Select.Value>
 					<span>
 						{label}
-						<span className="ml-1 text-zinc-600">• {suffix}</span>
+						<span className="ml-1 text-zinc-400">• {suffix}</span>
 					</span>
 				</Select.Value>
 				<Select.Icon>
-					<ChevronDown className="size-3 text-zinc-600" />
+					<ChevronDown className="size-3 text-zinc-400" />
 				</Select.Icon>
 			</Select.Trigger>
 
@@ -126,7 +126,7 @@ function LanguageSelector({
 							onClick={onResetToAuto}
 							className={twMerge(
 								"flex w-full cursor-pointer items-center gap-2 px-3 py-1.5",
-								"font-mono text-xs text-zinc-500 hover:bg-zinc-800 hover:text-zinc-300",
+								"font-mono text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200",
 								isAuto && "text-emerald-500"
 							)}
 						>
@@ -320,7 +320,7 @@ export function CodeEditor({ value, onChange, placeholder, className }: CodeEdit
 								autoCapitalize="off"
 								autoCorrect="off"
 								data-enable-grammarly="false"
-								className="absolute inset-0 w-full resize-none bg-transparent p-4 font-mono text-xs leading-6 outline-none placeholder:text-zinc-700"
+								className="absolute inset-0 w-full resize-none bg-transparent p-4 font-mono text-xs leading-6 outline-none placeholder:text-zinc-400"
 								style={{
 									color: highlightedHtml ? "transparent" : "var(--color-zinc-100)",
 									caretColor: "var(--color-zinc-100)",

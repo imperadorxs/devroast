@@ -136,7 +136,7 @@ export default async function RoastResultPage({ params }: PageProps) {
 
 					{/* Meta + share */}
 					<div className="flex items-center gap-4">
-						<div className="flex items-center gap-4 font-mono text-xs text-gray-600">
+						<div className="flex items-center gap-4 font-mono text-xs text-gray-400">
 							<span>lang: {submission.lang}</span>
 							<span>·</span>
 							<span>{submission.lineCount} lines</span>
@@ -192,7 +192,7 @@ export default async function RoastResultPage({ params }: PageProps) {
 						<div className="overflow-hidden rounded border border-border bg-bg-input">
 							{/* Diff header */}
 							<div className="flex h-10 items-center border-b border-border px-4">
-								<span className="font-mono text-xs text-gray-500">original → suggested fix</span>
+								<span className="font-mono text-xs text-gray-400">original → suggested fix</span>
 							</div>
 							{/* Diff lines */}
 							<div className="py-1">
@@ -213,7 +213,7 @@ export default async function RoastResultPage({ params }: PageProps) {
 			)}
 
 			{/* Submission ID footer */}
-			<p className="text-center font-mono text-xs text-gray-700">roast id: {id}</p>
+			<p className="text-center font-mono text-xs text-gray-500">roast id: {id}</p>
 		</main>
 	);
 }

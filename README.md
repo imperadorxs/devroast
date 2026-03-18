@@ -8,6 +8,16 @@ Built during **NLW (Next Level Week)** by [Rocketseat](https://rocketseat.com.br
 
 ---
 
+## Screenshots
+
+![Home — paste your code and get roasted](screenshots/roast_my_code.png)
+
+![Code rank — your roast result and score](screenshots/code_rank.png)
+
+![Leaderboard — the shame ranking](screenshots/leaderboard.png)
+
+---
+
 ## What it does
 
 - **Paste any code snippet** — JavaScript, TypeScript, Python, SQL, whatever you have
@@ -31,8 +41,41 @@ Built during **NLW (Next Level Week)** by [Rocketseat](https://rocketseat.com.br
 
 ## Running locally
 
+**1. Install dependencies**
+
 ```bash
 npm install
+```
+
+**2. Configure environment variables**
+
+```bash
+cp .env.example .env
+```
+
+Fill in your `GEMINI_API_KEY` in `.env`. The `DATABASE_URL` is already set to match the Docker Compose config.
+
+**3. Start the database**
+
+```bash
+docker compose up -d
+```
+
+**4. Run migrations**
+
+```bash
+npm run db:migrate
+```
+
+**5. (Optional) Seed the database with sample data**
+
+```bash
+npm run db:seed
+```
+
+**6. Start the dev server**
+
+```bash
 npm run dev
 ```
 

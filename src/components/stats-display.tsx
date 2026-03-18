@@ -18,7 +18,7 @@ export function StatsDisplay({ total, avgScore }: StatsDisplayProps) {
 	}, [total, avgScore]);
 
 	return (
-		<p className="text-center font-mono text-xs text-gray-600">
+		<p className="text-center font-mono text-xs text-gray-400">
 			<NumberFlow value={displayTotal} format={{ useGrouping: true }} />
 			{" codes roasted"}
 			&nbsp;&nbsp;·&nbsp;&nbsp;

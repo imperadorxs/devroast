@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { submissions } from "@/db/schema";
 import { StatsDisplay } from "./stats-display";
 
-export async function HomepageStats() {
+async function fetchStats() {
 	"use cache";
 	cacheLife("hours");
 
@@ -13,10 +13,17 @@ export async function HomepageStats() {
 		.from(submissions)
 		.where(eq(submissions.isPublic, true));
 
-	const stats = {
+	return {
 		total: result.total,
 		avgScore: Number(result.avgScore ?? 0),
 	};
+}
 
-	return <StatsDisplay total={stats.total} avgScore={stats.avgScore} />;
+export async function HomepageStats() {
+	try {
+		const stats = await fetchStats();
+		return <StatsDisplay total={stats.total} avgScore={stats.avgScore} />;
+	} catch {
+		return null;
+	}
 }

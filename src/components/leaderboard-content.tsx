@@ -17,7 +17,7 @@ function rankColor(rank: number): string {
 	if (rank === 1) return "text-amber-500";
 	if (rank === 2) return "text-zinc-300";
 	if (rank === 3) return "text-amber-700";
-	return "text-gray-500";
+	return "text-gray-400";
 }
 
 type Entry = {
@@ -38,13 +38,13 @@ async function LeaderboardEntry({ entry, rank }: { entry: Entry; rank: number })
 				<div className="flex items-center gap-4">
 					{/* Rank */}
 					<div className="flex items-center gap-1.5">
-						<span className="font-mono text-xs text-gray-600">#</span>
+						<span className="font-mono text-xs text-gray-400">#</span>
 						<span className={twMerge("font-mono text-sm font-bold", rankColor(rank))}>{rank}</span>
 					</div>
 
 					{/* Score */}
 					<div className="flex items-center gap-1.5">
-						<span className="font-mono text-xs text-gray-600">score:</span>
+						<span className="font-mono text-xs text-gray-400">score:</span>
 						<span className={twMerge("font-mono text-sm font-bold", scoreColor(entry.score))}>
 							{entry.score.toFixed(1)}
 						</span>
@@ -52,8 +52,8 @@ async function LeaderboardEntry({ entry, rank }: { entry: Entry; rank: number })
 				</div>
 
 				<div className="flex items-center gap-3">
-					<span className="font-mono text-xs text-gray-500">{entry.lang}</span>
-					<span className="font-mono text-xs text-gray-600">{entry.lineCount} lines</span>
+					<span className="font-mono text-xs text-gray-400">{entry.lang}</span>
+					<span className="font-mono text-xs text-gray-400">{entry.lineCount} lines</span>
 				</div>
 			</div>
 
@@ -68,7 +68,7 @@ async function LeaderboardEntry({ entry, rank }: { entry: Entry; rank: number })
 	);
 }
 
-export async function LeaderboardContent() {
+async function fetchLeaderboard() {
 	"use cache";
 	cacheLife("hours");
 
@@ -91,37 +91,47 @@ export async function LeaderboardContent() {
 			.where(eq(submissions.isPublic, true)),
 	]);
 
-	const entries = rawEntries.map((row) => ({ ...row, score: Number(row.score) }));
-	const stats = { total: statsRows[0].total, avgScore: Number(statsRows[0].avgScore ?? 0) };
+	return {
+		entries: rawEntries.map((row) => ({ ...row, score: Number(row.score) })),
+		stats: { total: statsRows[0].total, avgScore: Number(statsRows[0].avgScore ?? 0) },
+	};
+}
 
-	return (
-		<div className="flex flex-col gap-10">
-			{/* Hero */}
-			<div className="flex flex-col gap-4">
-				<h1 className="font-mono text-3xl font-bold">
-					<span className="text-emerald-500">&gt; </span>
-					<span className="text-zinc-50">shame_leaderboard</span>
-				</h1>
-				<p className="font-mono text-sm text-gray-500">
-					{"// the most roasted code on the internet"}
-				</p>
-				<div className="flex items-center gap-2 font-mono text-xs text-gray-600">
-					<span>{stats.total.toLocaleString()} submissions</span>
-					<span>·</span>
-					<span>avg score: {stats.avgScore.toFixed(1)}/10</span>
+export async function LeaderboardContent() {
+	try {
+		const { entries, stats } = await fetchLeaderboard();
+
+		return (
+			<div className="flex flex-col gap-10">
+				{/* Hero */}
+				<div className="flex flex-col gap-4">
+					<h1 className="font-mono text-3xl font-bold">
+						<span className="text-emerald-500">&gt; </span>
+						<span className="text-zinc-50">shame_leaderboard</span>
+					</h1>
+					<p className="font-mono text-sm text-gray-400">
+						{"// the most roasted code on the internet"}
+					</p>
+					<div className="flex items-center gap-2 font-mono text-xs text-gray-400">
+						<span>{stats.total.toLocaleString()} submissions</span>
+						<span>·</span>
+						<span>avg score: {stats.avgScore.toFixed(1)}/10</span>
+					</div>
+				</div>
+
+				{/* Entries */}
+				<div className="flex flex-col gap-5">
+					{
+						await Promise.all(
+							entries.map((entry, i) => (
+								<LeaderboardEntry key={entry.id} entry={entry} rank={i + 1} />
+							))
+						)
+					}
 				</div>
 			</div>
-
-			{/* Entries */}
-			<div className="flex flex-col gap-5">
-				{
-					await Promise.all(
-						entries.map((entry, i) => (
-							<LeaderboardEntry key={entry.id} entry={entry} rank={i + 1} />
-						))
-					)
-				}
-			</div>
-		</div>
-	);
+		);
+	} catch {
+		return null;
+	}
 }

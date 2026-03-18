@@ -55,7 +55,7 @@ export function RoastForm({ statsSlot, leaderboardSlot }: RoastFormProps) {
 					<span
 						className={twMerge(
 							"font-mono text-xs tabular-nums transition-colors",
-							isOverLimit ? "text-red-500" : "text-gray-600"
+							isOverLimit ? "text-red-500" : "text-gray-400"
 						)}
 					>
 						{charCount.toLocaleString()} / {MAX_CHARS.toLocaleString()}
@@ -74,7 +74,7 @@ export function RoastForm({ statsSlot, leaderboardSlot }: RoastFormProps) {
 							onCheckedChange={setRoastMode}
 							disabled={isPending}
 						/>
-						<span className="font-mono text-xs text-gray-600">{"// maximum sarcasm enabled"}</span>
+						<span className="font-mono text-xs text-gray-400">{"// maximum sarcasm enabled"}</span>
 					</div>
 					<Button variant="primary" disabled={!canSubmit} onClick={handleSubmit}>
 						{isPending ? "$ roasting..." : "$ roast_my_code"}

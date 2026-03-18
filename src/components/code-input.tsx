@@ -62,7 +62,7 @@ export function CodeInput({ value, onChange, placeholder, className }: CodeInput
 					spellCheck={false}
 					autoCapitalize="off"
 					autoCorrect="off"
-					className="w-full flex-1 resize-none bg-transparent p-4 font-mono text-xs leading-6 text-zinc-100 outline-none placeholder:text-zinc-700"
+					className="w-full flex-1 resize-none bg-transparent p-4 font-mono text-xs leading-6 text-zinc-100 outline-none placeholder:text-zinc-400"
 				/>
 			</div>
 		</div>
